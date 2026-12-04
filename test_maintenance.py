@@ -1,0 +1,22 @@
+import datetime as dt, json, tempfile, unittest, copy
+from pathlib import Path
+import maintenance as m
+class MaintenanceTests(unittest.TestCase):
+ def setUp(self):
+  self.d=m.read_data(m.PUBLIC/'data.js');self.day=dt.date(2026,12,4);self.codes=m.codes_for(self.d)
+ def test_valid(self):
+  m.validate(self.d,self.d,self.day)
+ def test_invalid(self):
+  for key,val in [('to','2026-11-01'),('rejected',1),('trips',self.d['trips'][:1])]:
+   x=dict(self.d);x[key]=val
+   with self.assertRaises(ValueError):m.validate(x,self.d,self.day)
+ def test_news(self):
+  cases=[('Avellino: modifica delle percorrenze','linee urbane'),('Montefusco: deviazioni','linea 08-AV'),('Caserta: deviazioni','linea 04-CE'),('Avviso di sciopero','sciopero generale sulle linee AIR Campania'),('Il 7 dicembre sarà in vigore il programma a scuole chiuse','sulle linee AIR Campania saranno applicati i servizi a scuole chiuse'),('Nuovo consiglio di amministrazione','AIR Campania')]
+  self.assertEqual([bool(m.classify(t,b,self.codes)) for t,b in cases],[True,True,False,True,True,False])
+  html=b'''<article><time datetime="2026-12-02">2 Dic 2026</time><h5>Avellino: modifica delle percorrenze</h5><p>Linea 03-UA</p><a href="https://aircampania.it/test/">Leggi di piu</a></article>'''
+  items=m.parse_archive(html);self.assertEqual(len(items),1);self.assertEqual(items[0]['date'],'2026-12-02')
+  old=[];new=m.merge_news(items,old,self.codes,self.day);self.assertEqual(len(new),1);self.assertEqual(m.merge_news(items,new,self.codes,self.day),new)
+ def test_file(self):
+  with tempfile.TemporaryDirectory() as td:
+   p=Path(td)/'test';p.write_bytes(b'old');self.assertFalse(m.replace_if_changed(p,b'old'));self.assertTrue(m.replace_if_changed(p,b'new'));self.assertEqual(p.read_bytes(),b'new')
+if __name__=='__main__':unittest.main()

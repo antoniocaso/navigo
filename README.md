@@ -1,3 +1,32 @@
-# nAVigo 0.9
+# nAVigo 1.0
 
-Progetto indipendente per la consultazione delle linee AIR che servono Avellino.
+Applicazione web indipendente per consultare le linee AIR che servono Avellino.
+
+## Avvio e deploy
+
+Aprire `public/index.html` oppure eseguire `AVVIA_nAVigo.bat` (Python 3). Per verificare PWA e service worker usare HTTPS oppure localhost. Su Cloudflare Pages: repository GitHub, branch `main`, framework `None`, comando build vuoto, output `public`. Non serve creare un nuovo progetto Pages.
+
+## Manutenzione automatica
+
+Due workflow GitHub Actions su `main`, avviabili anche manualmente dalla scheda Actions:
+
+- `Aggiorna dataset AIR`: una volta al giorno, 03:17 UTC (04:17 in inverno, 05:17 in estate in Italia).
+- `Aggiorna news AIR`: due volte al giorno, 04:43 e 16:43 UTC (05:43/17:43 in inverno, 06:43/18:43 in estate).
+
+Ogni workflow commette soltanto il file di dati interessato, se è cambiato. L'integrazione Git di Cloudflare Pages deve avere i deploy automatici di produzione attivi. Non occorrono secret personali o API token: il workflow usa il GITHUB_TOKEN con il permesso `contents: write`. Un eventuale blocco di scrittura del repository o della branch protection richiede un intervento del proprietario. Verificare il primo run manuale e, in presenza di modifiche, il deploy in Cloudflare.
+
+### Dataset
+
+Fonte: https://www.cciss.it/nap/mmtis/public/catalog/Asset/159896 (ultima risorsa validata). `maintenance.py dataset` scarica il gzip in una directory temporanea, lo converte con `build.py`, verifica data di validità, coordinate, riferimenti, calendari, sequenza temporale, scarti e anomalie nei conteggi. Se il file non è valido per oggi, è più vecchio, contiene corse non convertite o registra cali anomali, non viene pubblicato; il workflow fallisce. Non altera il file precedente se il download o la conversione falliscono. Un archivio futuro entra in uso quando diventa valido. L'archivio iniziale del 29 ottobre 2026 è valido fino al 13 dicembre 2026. Se scade senza sostituzione, gli orari di oggi non sono disponibili: non vengono presentati come validi. Alcune variazioni AIR comunicate dopo la pubblicazione potrebbero non essere incluse.
+
+### News
+
+Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news` tenta il feed RSS della categoria e, se non disponibile, analizza le prime tre pagine dell'archivio. Per alcuni estratti insufficienti consulta anche il dettaglio ufficiale. Importa avvisi di mobilità pertinenti tramite sigle verificate in `catalog.js`, avvisi cittadini e avvisi generali di servizio. Il filtro del manutentore usa le linee candidate nell'area di 4 km, coerentemente con il fallback dell'app: è prudenziale, non una certificazione dell'esatta pertinenza. Un avviso senza attribuzione sicura viene escluso e segnalato nel log. Il filtro non può garantire completezza, soprattutto per avvisi privi di sigla o con denominazioni cambiate. Gli avvisi riportano il titolo, eventuali date esplicitamente riconosciute e il link AIR; non riscrivono automaticamente gli orari. Gli URL e gli identificativi stabili evitano duplicati e preservano le news già lette. Gli avvisi precedenti non vengono cancellati. Non vengono creati nuovi avvisi se le fonti non sono interpretabili.
+
+### Collaudo e interventi manuali
+
+`node test_planner.js`: test sul dataset originario e casi sintetici; il test storico contiene aspettative legate al 4 dicembre 2026 e non va usato come vincolo fisso per nuovi archivi. `python -m unittest -v test_maintenance`: test di validazione e parsing sul dataset originario e casi simulati (richiede beautifulsoup4). Gli aggiornamenti automatici hanno controlli propri e non dipendono dai conteggi esatti del vecchio test. Download/conversione del file originale collaudati localmente; acquisizione live da GitHub Actions da verificare al primo run. Controllare i log se il workflow fallisce. GitHub può sospendere i workflow pianificati dopo 60 giorni di inattività di un repository pubblico: riabilitarli nella scheda Actions.
+
+## Limiti e fonti
+
+Orari programmati, non in tempo reale; percorsi stradali ricostruiti con OSRM, non certificati da AIR; camminate stimate. La cartografia resta attribuita a OpenFreeMap/OpenMapTiles/OpenStreetMap. I servizi esterni sono soggetti alle rispettive condizioni e disponibilità. Il service worker conserva codice, dati e dipendenze disponibili, non tutta la cartografia. Le ricerche geografiche possono trasmettere coordinate o indirizzi a servizi esterni. Prima della redistribuzione pubblica dei dati confermare le condizioni di riutilizzo AIR/NAP: non è stata individuata una licenza specifica dell'archivio.

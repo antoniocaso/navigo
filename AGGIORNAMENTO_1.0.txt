@@ -1,0 +1,13 @@
+nAVigo 1.0 — PATCH PER IL REPOSITORY ESISTENTE
+
+Questo ZIP contiene soltanto i file da aggiungere/sostituire. Non elimina file e non sovrascrive data.js o news.json (orari e news pubblicati).
+
+1. Estrai lo ZIP. Nel repository GitHub esistente, branch main, premi Add file > Upload files.
+2. Trascina il contenuto estratto (cartelle public e .github incluse, non la cartella esterna o lo ZIP). Commit: nAVigo 1.0 - manutenzione automatica e interfaccia.
+3. Controlla che esistano .github/workflows/air-dataset.yml e .github/workflows/air-news.yml. Se l'upload da browser non li ha inclusi, usa Add file > Create new file, immetti il percorso completo e incolla il contenuto del relativo YAML.
+4. Cloudflare Pages pubblica automaticamente la modifica. Non creare un nuovo progetto, non cambiare URL.
+5. GitHub > Actions: seleziona Aggiorna dataset AIR > Run workflow > main > Run workflow. Poi Aggiorna news AIR > Run workflow. Se Actions è disabilitato, abilitalo. I workflow richiedono contents: write; se la scrittura è negata, verifica Settings > Actions > General > Workflow permissions e le regole del branch main.
+6. Controlla che entrambi i run terminino con successo. Se non ci sono dati nuovi non verrà creato alcun commit. Se cambia un file, verifica la relativa pubblicazione nella sezione Deployments di Cloudflare.
+7. Orari automatici: dataset ogni 24h (03:17 UTC); news ogni 12h (04:43 e 16:43 UTC). Gli orari sono indicativi e GitHub può ritardare un job. Non serve tenere il PC acceso.
+
+NOTA: Le fonti esterne non sono raggiungibili dal nostro ambiente di collaudo; la prima esecuzione GitHub serve a confermare il download reale. Il filtro news è conservativo e non garantisce di cogliere ogni avviso; quelli ambigui finiscono nei log. I dati pubblicati sono preservati in caso di errore. Verificare la licenza di riutilizzo dell'archivio AIR.
