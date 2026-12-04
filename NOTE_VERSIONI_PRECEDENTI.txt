@@ -1,0 +1,57 @@
+nAVigo v0.8 — Aggiornamento interfaccia
+
+- AVVIO: estrarre tutto lo ZIP, chiudere il server precedente, eseguire AVVIA_nAVigo.bat.
+- Icone SVG per News (contatore avvisi non letti), tema (luna/sole) e Info.
+- Tutorial di cinque pagine al primo accesso, con chiusura anticipata possibile. Dopo la chiusura vengono mostrati gli avvisi nuovi e ancora pertinenti; il tutorial e gli avvisi hanno chiavi localStorage separate. Info > Rivedi il tutorial permette di rileggerlo senza azzerare le news. Gli avvisi non visitati restano nuovi. Se si cancella la memoria del sito, il primo accesso viene ripetuto.
+- Tutorial, News e Info condividono un dialogo largo al massimo 520 px, alto al massimo 540 px, ridotto solo se necessario in base allo schermo. Contenuto scorrevole, testata e controlli fissi. News consultabili anche dall'archivio.
+- Dettagli fermata: coordinate sempre presenti; indirizzo mostrato solo se restituito e non coincidente con il nome della fermata. Nessun messaggio di errore o attesa al posto dell'indirizzo. La verifica del servizio di geocodifica esterno resta da effettuare dal vivo.
+- Info: descrizione progetto, indipendenza da AIR, crediti tecnici, privacy, fonti, limiti e accesso al tutorial. Crediti nominativi da completare: sorgente MObike non disponibile.
+- Service worker aggiornato a v08; dati AIR e pianificatore invariati. Avvisi ancora editoriali, archivio AIR valido fino al 13 dicembre 2026.
+- Test in Chromium: 390x844, 320x568, 1280x800; dimensioni identiche tra tutte le pagine, passaggio tutorial/news, archivio, ripetizione del tutorial, icona tema, geocodifica simulata (successo, indirizzo identico, errore), nessun errore JavaScript nei test. Rete esterna e iPhone reale non collaudati.
+
+--- Note storiche delle versioni precedenti ---
+
+nAVigo v0.7 — Anteprima tecnica
+
+AVVIO: estrarre tutto il pacchetto, chiudere il server locale della versione precedente, avviare AVVIA_nAVigo.bat. Python 3 già installato. L'apertura file:// è possibile per gli orari, ma il service worker e il GPS sono destinati a localhost/HTTPS.
+
+1. Seleziona una linea (numero AIR o denominazione). La vista ordinaria mostra l'itinerario con più corse attive oggi, contando insieme pattern con identica sequenza di fermate; per un itinerario non circolare cerca anche il verso opposto più frequente. Se oggi non circola, mostra solo la geometria più frequente nell'archivio, senza inventare orari. I versi rimangono dedotti dal NeTEx.
+2. Seleziona una fermata per vedere gli orari di oggi per linea, oppure Tutte le fermate servite oggi per trovare anche le fermate delle varianti. Premendo un orario si seleziona la corsa effettiva associata (secondo il dataset), non un percorso generico. Mostra percorso ordinario torna alla vista della linea. Le etichette mostrano il prossimo passaggio programmato per fermata (non necessariamente la stessa corsa), oppure l'orario della corsa selezionata. Fuso orario Europe/Rome. Dopo la scadenza dell'archivio non vengono mostrate corse di una data diversa come se fossero odierne.
+3. Le etichette sono nascoste sotto zoom 15; sopra la soglia si riducono le sovrapposizioni. La navigazione cartografica è limitata a un rettangolo comprendente l'Italia (e aree confinanti). Non viene scaricata la mappa mondiale. OpenFreeMap carica le risorse visibili.
+4. News: tre avvisi ufficiali verificati AIR, dal 11 e 26 novembre e 27 novembre 2026. Gli avvisi non ancora mostrati compaiono uno alla volta; localStorage memorizza quelli mostrati. Archivio consultabile da News. L'app legge news.json ad ogni avvio quando servito via HTTP; per aggiornare gli avvisi si sostituisce quel file lato hosting, senza intervento dell'utente finale. news.js contiene la copia iniziale per uso locale/offline. Raccolta automatica degli avvisi AIR NON implementata; occorre una successiva integrazione editoriale/backend verificata. Le notizie non aggiornano automaticamente gli orari.
+5. Cache: fino a 24 geometrie OSRM e 1,5 milioni di caratteri in localStorage; confine comunale memorizzato quando disponibile; cache applicativa e dipendenze tramite service worker su localhost/HTTPS, dopo primo caricamento. Nessun download massivo di tile, nessuna garanzia di cartografia di fondo completamente offline. Il browser gestisce normalmente la cache HTTP dei tile. La cache applicativa contiene anche il dataset AIR, 3,86 MB non compressi.
+6. Sigle: 30 associazioni tra nomi del NeTEx e sigle pubbliche AIR in catalog.js. Le altre mantengono il nome originale, senza codici inventati. Riferimenti: https://aircampania.it/citta-di-avellino-modifica-dei-servizi-dal-16-novembre/ ; https://aircampania.it/avellino-implementazione-percorrenze-urbane/ ; https://aircampania.it/piano-desercizio-aggiornamenti-avpco/ ; https://aircampania.it/archivio-news/ e quadri orari AIR. Alcune denominazioni e sigle sono soggette a revisione.
+
+LIMITI: archivio pubblicato il 29 ottobre 2026 e valido fino al 13 dicembre 2026, non incorpora tutte le variazioni successive. Orari teorici, non GPS reale. Il filtro del Comune resta provvisorio (4 km) se il confine non è recuperabile. Percorsi OSRM automobilistici non certificati da AIR. Non ancora disponibili ricerca indirizzi, percorso pedonale e pianificatore viaggi. Non pubblicato su Cloudflare.
+
+COLLAUDO: selezione ordinaria verificata su tutte le 196 linee del database e sui dati del 4 dicembre; UI Chromium con servizi di rete disattivati e script locali incorporati: selezione linea, fermata, corsa, ritorno all'ordinario, News. Cartografia online, service worker e GPS non collaudati dal vivo in questo ambiente. Nessuna garanzia di disponibilità dei servizi esterni.
+
+=== v0.6: QUATTRO SCHEDE ===
+Linee: come nella v0.5. Fermate: ricerca locale nel dataset AIR, pin e
+orari di oggi per tutte le linee incluse; partenza, orario di origine e destinazione.
+Vicino a un punto: ricerca di una strada con Photon (OpenStreetMap),
+verifica geometria per nome via Overpass, quando disponibile; fermate entro
+35 m dalla geometria della strada (possono includere fermate agli incroci).
+Se non disponibile, usa denominazioni AIR e posizione; non garantisce tutte
+le fermate sulla strada. Punto su mappa/GPS: 500 m in linea d'aria, non pedonali.
+Ottimizza viaggio: selezionare partenza e arrivo dai risultati oppure dalla mappa.
+Il motore cerca l'arrivo programmato più rapido tra le corse delle linee incluse
+oggi, con accesso/uscita fino a 1,5 km in linea d'aria e 30 min stimati,
+cambi entro 500 m e 15 min di cammino stimato, margine 2 min; partenza 30 s.
+Camminate: distanza geografica x 1,35, velocità 4,5 km/h, non verificate sulla rete.
+L'ottimo è relativo a questo modello, non garantito nella realtà. Orari AIR
+non aggiornati con variazioni successive al 29/10; archivio valido fino al 13/12.
+Non usa corse di altri operatori o linee escluse, non mostra orari scaduti.
+Mappa: solo segmenti bus fra salita e discesa, colore per mezzo; camminate
+schematiche tratteggiate. I percorsi stradali sono ricostruzioni OSRM profilo auto.
+Geocodifica su richiesta (nessuna ricerca automatica per carattere), cache 80 ricerche.
+Photon e Overpass ricevono i dati geografici richiesti; consultare le loro condizioni.
+Photon: https://github.com/komoot/photon ; Overpass: https://wiki.openstreetmap.org/wiki/Overpass_API
+Il servizio pubblico è adatto a test e uso moderato, senza garanzia di disponibilità.
+In caso di errore online sono disponibili ricerche locali per nomi di fermate.
+Cache applicativa aggiornata a v07; conserva i limiti e le cache della v0.5.
+
+
+Novità v0.7: tre schede con icone SVG locali (Linee, Fermate, Ottimizza viaggio). Fermate riunisce Nome, Strada e Punto; GPS nel modo Punto. Nessun segnalino al centro del cerchio. Tocca una fermata per aprire i dettagli in una finestra, sul telefono dal basso. Elenco geografico chiuso di default, disponibile come fallback accessibile (aperto se manca la mappa). Coordinate AIR e indirizzo indicativo ottenuto con reverse geocoding Photon, solo su selezione; cache locale limitata a 100 indirizzi, nessuna richiesta per tutte le fermate. In assenza del servizio restano disponibili nome AIR, coordinate e orari.
+
+Aggiornamento icona: favicon ICO con trasparenza, logo nella testata, icone PWA/Apple senza bordo bianco.

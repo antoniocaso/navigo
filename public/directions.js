@@ -1,0 +1,49 @@
+/* Deterministic display directions, inferred from ordered AIR stops, not official direction codes. */
+(function(root){
+'use strict';
+const km=(a,b)=>{const x=(b[1]-a[1])*Math.PI/180*Math.cos((a[0]+b[0])*Math.PI/360),y=(b[0]-a[0])*Math.PI/180;return 6371*Math.hypot(x,y)};
+function makeDirections(D){
+ const coords=D.patterns.map(p=>p[1].map(q=>D.stops[q[0]].slice(1,3)));
+ const byLine=D.lines.map(()=>[]), counts=D.patterns.map(()=>0);D.patterns.forEach((p,i)=>byLine[p[0]].push(i));D.trips.forEach(t=>counts[t[0]]++);
+ const length=a=>a.slice(1).reduce((s,c,i)=>s+km(a[i],c),0);
+ const loops=coords.map(a=>a.length>=5&&length(a)>0.8&&km(a[0],a.at(-1))<Math.min(.45,length(a)*.09));
+ const split=coords.map((a,i)=>{
+  if(!loops[i])return null;
+  // Prefer a real intermediate terminal corroborated by a partial variant.
+  const start=a[0],total=length(a);let best=null;
+  for(const p of byLine[D.patterns[i][0]]){if(p===i||loops[p])continue;let b=coords[p];if(b.length<3||km(start,b[0])>.35)continue;
+   for(let j=2;j<a.length-2;j++){let end=km(a[j],b.at(-1));if(end>.18||km(start,a[j])<.35)continue;let prefix=a.slice(0,j+1);let coverage=b.filter(c=>prefix.some(x=>km(x,c)<.18)).length/b.length;if(coverage<.8||length(prefix)<total*.12||length(prefix)>total*.88)continue;let score=end+(1-coverage)*.4+Math.abs(length(prefix)-length(b))*.02;if(!best||score<best.score)best={j,score,method:'variante parziale'};}
+  }
+  // Explicit terminal in the line name (e.g. Piazza Kennedy), if unambiguous.
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const name=norm(D.lines[D.patterns[i][0]]);let named=[];
+  for(let j=2;j<a.length-2;j++){let s=norm(D.stops[D.patterns[i][1][j][0]][0]);if(s.length>=8&&name.includes(s)&&km(start,a[j])>.45)named.push(j);}
+  if(named.length){let j=named.reduce((x,y)=>km(start,a[x])>=km(start,a[y])?x:y);return {j,method:'fermata intermedia indicata nella linea'};}
+  if(best)return best;
+  // Circular itineraries may have no actual reversal. Do not invent a turnaround.
+  return null;
+ });
+ const pieces=coords.map((a,i)=>split[i]?[{pid:i,from:0,to:split[i].j,coords:a.slice(0,split[i].j+1),color:'red'},{pid:i,from:split[i].j,to:a.length-1,coords:a.slice(split[i].j),color:'blue'}]:[{pid:i,from:0,to:a.length-1,coords:a,color:'red'}]);
+ const ends=(a,b,reverse)=>km(a[0],b[reverse?b.length-1:0])+km(a.at(-1),b[reverse?0:b.length-1]);
+ const refs=byLine.map((ps,l)=>{let circular=ps.filter(i=>split[i]).sort((a,b)=>counts[b]-counts[a]||coords[b].length-coords[a].length||a-b);if(circular.length)return pieces[circular[0]][0].coords;let non=ps.filter(i=>!loops[i]&&coords[i].length>=2).sort((a,b)=>counts[b]-counts[a]||coords[b].length-coords[a].length||a-b);if(!non.length)return null;let ref=coords[non[0]],name=D.lines[l].trim().toLowerCase(),center=[40.91407,14.79260];if(/^avellino\b/.test(name)&&km(ref[0],center)>km(ref.at(-1),center)+.5){let candidates=non.filter(i=>ends(coords[i],ref,true)<1.5);if(candidates.length)ref=coords[candidates[0]];else ref=ref.slice().reverse();}return ref;});
+ for(let i=0;i<pieces.length;i++){if(loops[i])continue;let a=coords[i],ref=refs[D.patterns[i][0]];if(!ref||a.length<2)continue;
+  let forward=ends(a,ref,false),back=ends(a,ref,true);if(back+0.12<forward)pieces[i][0].color='blue';
+ }
+ function view(pid,full,activeCount=()=>0){let selected=pieces[pid].map(p=>({...p,selected:true}));if(!full||selected.length>1||loops[pid])return {pieces:selected,loop:loops[pid],split:split[pid],paired:false};
+  let a=selected[0],c=a.coords;if(c.length<2)return {pieces:selected,paired:false};let best=null;
+  for(let i of byLine[D.patterns[pid][0]]){if(i===pid)continue;for(let p of pieces[i]){if(loops[i]&&!split[i]||p.coords.length<2)continue;let b=p.coords,first=km(c[0],b.at(-1)),last=km(c.at(-1),b[0]);let max=Math.min(1,Math.max(.25,km(c[0],c.at(-1))*.15));if(first>max||last>max||ends(c,b,true)+.1>=ends(c,b,false))continue;let score=first+last+Math.abs(length(c)-length(b))*.035+(activeCount(i)?0:.2);if(!best||score<best.score)best={p,score};}}
+  if(best)selected.push({...best.p,color:a.color==='red'?'blue':'red',selected:false});return {pieces:selected,paired:!!best,loop:false};
+ }
+ return {view,coords,split,loops,pieces};
+}
+// All geometry points in traversal order. Offset to the right of travel in screen pixels;
+// opposite directions thus remain visible even on identical streets.
+function offsetAndArrows(points,offset=0,spacing=70){
+ let p=points.filter((q,i)=>!i||Math.hypot(q.x-points[i-1].x,q.y-points[i-1].y)>.01);if(p.length<2)return {points:p,arrows:[]};
+ const unit=(a,b)=>{let x=b.x-a.x,y=b.y-a.y,n=Math.hypot(x,y);return n?{x:x/n,y:y/n}:{x:0,y:0}};
+ const out=p.map((q,i)=>{let a=unit(p[Math.max(0,i-1)],q),b=unit(q,p[Math.min(p.length-1,i+1)]);let x=a.x+b.x,y=a.y+b.y,n=Math.hypot(x,y);if(n<.01){x=b.x||a.x;y=b.y||a.y;n=Math.hypot(x,y)||1;}return {x:q.x-y/n*offset,y:q.y+x/n*offset}});
+ let arrows=[],next=spacing/2,travel=0;for(let i=1;i<out.length;i++){let a=out[i-1],b=out[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(!len)continue;while(next<=travel+len){let f=(next-travel)/len;arrows.push({x:a.x+dx*f,y:a.y+dy*f,angle:Math.atan2(dy,dx)*180/Math.PI});next+=spacing;}travel+=len;}
+ if(!arrows.length&&travel>=12){let a=out[0],b=out[1];arrows.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI});}return {points:out,arrows};
+}
+const api={makeDirections,offsetAndArrows};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
+})(typeof window!=='undefined'?window:globalThis);

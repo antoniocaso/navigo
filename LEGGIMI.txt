@@ -1,0 +1,2 @@
+Per avvio e pubblicazione di nAVigo 0.9 consultare README.md.
+Le istruzioni delle versioni precedenti sono conservate in NOTE_VERSIONI_PRECEDENTI.txt.
