@@ -45,5 +45,8 @@ function offsetAndArrows(points,offset=0,spacing=70){
  let arrows=[],next=spacing/2,travel=0;for(let i=1;i<out.length;i++){let a=out[i-1],b=out[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(!len)continue;while(next<=travel+len){let f=(next-travel)/len;arrows.push({x:a.x+dx*f,y:a.y+dy*f,angle:Math.atan2(dy,dx)*180/Math.PI});next+=spacing;}travel+=len;}
  if(!arrows.length&&travel>=12){let a=out[0],b=out[1];arrows.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI});}return {points:out,arrows};
 }
-const api={makeDirections,offsetAndArrows};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
+// Do not change the stop list or reorder official points; only remove almost coincident anchors.
+function routingAnchors(coords){let out=[];for(let i=0;i<coords.length;i++){let c=coords[i];if(!out.length||km(out.at(-1),c)>=.012)out.push(c);else if(i===coords.length-1&&out.length>1)out[out.length-1]=c;}return out;}
+function detourScore(points,legs){if(!Array.isArray(legs)||legs.length!==points.length-1)return Infinity;let excess=0;for(let i=0;i<legs.length;i++){let d=legs[i].distance;if(!Number.isFinite(d)||d<0)return Infinity;let direct=km(points[i],points[i+1])*1000;let limit=Math.max(450,direct*4+160);excess+=Math.max(0,d-limit);}return excess;}
+const api={makeDirections,offsetAndArrows,routingAnchors,detourScore};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
 })(typeof window!=='undefined'?window:globalThis);
