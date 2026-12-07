@@ -163,28 +163,68 @@ def classify(title,body,codes):
     if re.search(r'\b(?:città di avellino|comune di avellino|linee urbane di avellino|avellino\s*[:,])',title,re.I) and re.search(mobility,title,re.I):return 'Servizi di Avellino'
     return None
 
+# La data di pubblicazione è solo il ripiego: per un avviso con periodo
+# di applicazione noto si usa l'ultimo giorno incluso. Non ripubblicare scaduti.
+def expiry(row):
+    return dt.date.fromisoformat(row.get('until') or row.get('effective') or row['date'])
+
+def event_dates(title,body,published):
+    # Date con anno o senza anno; l'anno mancante è inferito vicino alla pubblicazione.
+    pattern=r'(?<!\d)(\d{1,2})\s+('+'|'.join(MONTHS)+r')(?:\s+(20\d{2}))?(?!\d)'
+    def extract(text):
+        dates=[]
+        for m in re.finditer(pattern,text,re.I):
+            try:
+                d=dt.date(int(m[3] or published.year),MONTHS[m[2].lower()],int(m[1]))
+                if not m[3] and (published-d).days>180:d=d.replace(year=d.year+1)
+                dates.append(d)
+            except ValueError:pass
+        return dates
+    # Un intervallo esplicito, non una generica data di ordinanza.
+    dr=r'\d{1,2}\s+(?:'+'|'.join(MONTHS)+r')(?:\s+20\d{2})?'
+    m=re.search(r'\b(?:dal|da)\s+('+dr+r')\s+(?:al|fino al)\s+('+dr+r')',title+' '+body,re.I)
+    if m:
+        dates=extract(m.group(0))
+        if len(dates)==2 and dates[1]>=dates[0]:return dict(effective=dates[0].isoformat(),until=dates[1].isoformat())
+    # Anche «fino al 9 dicembre» è una scadenza, non una data di pubblicazione.
+    m=re.search(r'\b(?:fino al|sino al|fino a tutto il|sino a tutto il)\s+('+dr+r')',title+' '+body,re.I)
+    if m:
+        dates=extract(m.group(1))
+        if dates:return dict(until=dates[0].isoformat())
+    if re.search(r'scioper|scuole chiuse|servizi? a [“"\']?scuole chiuse',title,re.I):
+        dates=extract(title)
+        if not dates:
+            # Nei comunicati AIR l'evento inizia frequentemente con «Il ...».
+            m=re.search(r'(?:\bIl|\bLunedì|\bMartedì|\bMercoledì|\bGiovedì|\bVenerdì|\bSabato|\bDomenica)\s+('+dr+r')',body,re.I)
+            dates=extract(m.group(1)) if m else []
+        if dates and dates[0]>=published:return dict(effective=dates[0].isoformat(),until=dates[0].isoformat())
+    m=re.search(r'\b(?:a far data dal|a partire dal|in vigore dal|con decorrenza dal|dal)\s+('+dr+r')',title+' '+body,re.I)
+    if m:
+        dates=extract(m.group(1))
+        if dates and dates[0]>=published:return dict(effective=dates[0].isoformat())
+    return {}
+
 def merge_news(items,old,codes,today=TODAY):
-    byurl={canonical(x['url']):x for x in old};out=list(old)
+    byurl={canonical(x['url']):dict(x) for x in old}
     for a in items:
         url=canonical(a['url']);date=dt.date.fromisoformat(a['date'])
-        if not url or url in byurl or date>today or date<today-dt.timedelta(days=30):continue
+        if not url or date>today:continue
         scope_=classify(a['title'],a['body'],codes)
         if not scope_:
             print('Non attribuito / escluso:',a['title']);continue
-        title=a['title'][:240]
-        row={'id':'air-'+hashlib.sha256(url.encode()).hexdigest()[:20], 'date':date.isoformat(),'title':title,'summary':'Consulta l’avviso ufficiale AIR per dettagli, orari e periodo di applicazione. Gli avvisi non modificano direttamente gli orari in app.','scope':scope_,'url':url}
-        # Solo per annunci esplicitamente giornalieri e con data completa nel testo.
-        # Non dedurre date di fine da date di pubblicazione o testo ambiguo.
-        if re.search(r'programma a.{0,3}scuole chiuse|avviso di sciopero',title,re.I):
-            event=date_in(a['body'])
-            # L'estratto può comprendere anche la data di pubblicazione, quindi richiediamo
-            # una frase che attribuisca esplicitamente la data all'evento.
-            mm=re.search(r'(?:\bIl|\bLunedì|\bMartedì|\bMercoledì|\bGiovedì|\bVenerdì|\bSabato|\bDomenica)\s+(\d{1,2}\s+[a-zà]+\s+20\d{2})[,\s]+(?:è indetto|sulle linee)',a['body'],re.I)
-            if mm:
-                event=date_in(mm.group(1))
-                if event and event>=date.isoformat():row.update(effective=event,until=event)
-        out.append(row);byurl[url]=row;print('Nuovo avviso:',title,scope_)
-    return sorted(out,key=lambda a:(a['date'],a['id']),reverse=True)
+        dates=event_dates(a['title'],a['body'],date)
+        previous=byurl.get(url)
+        if previous:
+            row=dict(previous)
+            for k,v in dates.items():
+                if not row.get(k):row[k]=v
+        else:
+            row={'id':'air-'+hashlib.sha256(url.encode()).hexdigest()[:20], 'date':date.isoformat(),'title':a['title'][:240],'summary':'Consulta l’avviso ufficiale AIR per dettagli, orari e periodo di applicazione. Gli avvisi non modificano direttamente gli orari in app.','scope':scope_,'url':url,**dates}
+        if expiry(row)<today:
+            print('Avviso scaduto:',row['title']);byurl.pop(url,None);continue
+        byurl[url]=row
+        if not previous:print('Nuovo avviso:',row['title'],scope_)
+    return sorted((a for a in byurl.values() if expiry(a)>=today),key=lambda a:(a['date'],a['id']),reverse=True)
 
 def news(source=None,today=TODAY):
     if source:
@@ -203,7 +243,8 @@ def news(source=None,today=TODAY):
         known={canonical(a['url']) for a in json.loads((PUBLIC/'news.json').read_text(encoding='utf-8'))}
         detail_count=0
         for a in items:
-            if a['url'] in known or classify(a['title'],a['body'],codes) or detail_count>=12:continue
+            if detail_count>=12:continue
+            if classify(a['title'],a['body'],codes) and event_dates(a['title'],a['body'],dt.date.fromisoformat(a['date'])):continue
             if not re.search(r'percorr|deviaz|cors|orari|fermat|line[ae]|scioper|serviz|viabil|scuol',a['title'],re.I):continue
             detail_count+=1;time.sleep(1)
             try:
@@ -211,7 +252,7 @@ def news(source=None,today=TODAY):
                 if el:a['body']=el.get_text(' ',strip=True)[:30000]
             except Exception as e:print('Dettaglio non recuperato:',a['url'],e)
     path=PUBLIC/'news.json';old=json.loads(path.read_text(encoding='utf-8'));new=merge_news(items,old,codes_for(read_data(PUBLIC/'data.js')),today)
-    if new==old or {a['id'] for a in new}=={a['id'] for a in old}:print('Nessun nuovo avviso pertinente');return
+    if new==old:print('Nessun nuovo avviso pertinente');return
     replace_if_changed(path,(json.dumps(new,ensure_ascii=False,indent=2)+'\n').encode())
 
 if __name__=='__main__':
