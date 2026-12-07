@@ -1,4 +1,4 @@
-# nAVigo 1.5
+# nAVigo 1.6
 
 Applicazione web indipendente per consultare le linee AIR che servono Avellino.
 
@@ -33,10 +33,10 @@ Orari programmati, non in tempo reale; percorsi stradali ricostruiti con OSRM, n
 
 ## Interfaccia e percorsi (1.4)
 
-Nella scheda Linee la selezione iniziale mostra l'itinerario ordinario più frequente nei dati NeTEx. Il pulsante rosso apre la tabella degli orari; il selettore accanto cambia itinerario. Il menu include un collegamento al quadro orario AIR. Le varianti aggiuntive sono filtrate con una concordanza manuale parziale fra sigla, fermate/caratteristiche e orari di partenza dei PDF AIR del 16/11/2026 (`public/selection.js`). Sono stati consultati i PDF 01/02-UA, 03-UA, 04-UA, U10/13AV, 14-AV e 16-AV. Non è un confronto esaustivo di tutte le colonne o di tutte le linee: altre varianti non sono proposte nel menu finché non riconciliate. Le corse originali rimangono nel database, utilizzabili dalla scheda Fermate e dal pianificatore. L'aggiornamento automatico NeTEx non aggiorna automaticamente queste regole PDF; vanno riesaminate quando AIR pubblica nuovi quadri. Eventuali avvisi successivi ai PDF possono modificare i servizi.
+Nella scheda Linee la selezione iniziale mostra l'itinerario ordinario più frequente nei dati NeTEx. Il pulsante rosso «Dettaglio orari» apre la tabella degli orari; il selettore accanto cambia itinerario. Il menu include un collegamento al quadro orario AIR. Le varianti aggiuntive sono filtrate con una concordanza manuale parziale fra sigla, fermate/caratteristiche e orari di partenza dei PDF AIR del 16/11/2026 (`public/selection.js`). Sono stati consultati i PDF 01/02-UA, 03-UA, 04-UA, U10/13AV, 14-AV e 16-AV. Non è un confronto esaustivo di tutte le colonne o di tutte le linee: altre varianti non sono proposte nel menu finché non riconciliate. Le corse originali rimangono nel database, utilizzabili dalla scheda Fermate e dal pianificatore. L'aggiornamento automatico NeTEx non aggiorna automaticamente queste regole PDF; vanno riesaminate quando AIR pubblica nuovi quadri. Eventuali avvisi successivi ai PDF possono modificare i servizi.
 
 Comandi sul lato destro della mappa:
-- Frecce circolari: ricarica la cartografia e riprova a ricostruire i tratti mancanti; riusa i percorsi completi già in cache.
+- Mappa piegata con segnalino: ricarica la cartografia e riprova a ricostruire i tratti mancanti; riusa i percorsi completi già in cache.
 - Mirino: mostra la posizione GPS (se autorizzata).
 - Quattro angoli: inquadra l'intera tratta o tutti i risultati della scheda attiva.
 
@@ -53,3 +53,7 @@ FONTI_AIR.csv elenca le 39 linee candidate nell'archivio originale, con i riferi
 La selezione ordinaria evita di accoppiare itinerari con capolinea incompatibili, e privilegia quelli che servono l'area di Avellino (filtro geografico provvisorio 4 km). Per 5/9-UA applica il verso indicato nel quadro AIR; per 03-UA la circolare può essere suddivisa graficamente a Capocastello. Per 03-AV riconosce le corse mattutine pubblicate via S. Oronzo e Carpise e via Cesinali, solo quando partenza e fermate corrispondono. Le altre regole PDF precedenti sono conservate, non ampliate per analogia. Il controllo delle varianti rimane parziale, e gli orari dei PDF non sovrascrivono gli orari NeTEx. La riconciliazione non è stata effettuata sul dataset online più recente. Nessun aggiornamento al motore OSRM; eventuali tratti schematici possono persistere. I file aggiornati non includono data.js, news.json o workflow.
 
 Test: `node test_concordanza.js public/data.js 2026-12-07` (usare una data valida per l'archivio in uso); controlla l'associazione dei capolinea per le linee censite, non la conformità completa ai PDF. Collaudato con il dataset originale, oltre ai test del pianificatore e del recupero geometrie.
+
+## Versione 1.6
+
+Nuova icona SVG per ricaricare la mappa e i percorsi mancanti; pulsante «Dettaglio orari». Nessuna variazione al routing o ai dati rispetto alla 1.5.
