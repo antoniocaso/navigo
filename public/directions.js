@@ -48,5 +48,40 @@ function offsetAndArrows(points,offset=0,spacing=70){
 // Do not change the stop list or reorder official points; only remove almost coincident anchors.
 function routingAnchors(coords){let out=[];for(let i=0;i<coords.length;i++){let c=coords[i];if(!out.length||km(out.at(-1),c)>=.012)out.push(c);else if(i===coords.length-1&&out.length>1)out[out.length-1]=c;}return out;}
 function detourScore(points,legs){if(!Array.isArray(legs)||legs.length!==points.length-1)return Infinity;let excess=0;for(let i=0;i<legs.length;i++){let d=legs[i].distance;if(!Number.isFinite(d)||d<0)return Infinity;let direct=km(points[i],points[i+1])*1000;let limit=Math.max(450,direct*4+160);excess+=Math.max(0,d-limit);}return excess;}
-const api={makeDirections,offsetAndArrows,routingAnchors,detourScore};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
+// Keep successful legs even if another stop cannot be routed. A dashed fallback is explicitly schematic.
+const validGeometry=v=>Array.isArray(v)&&v.length>=2&&v.every(c=>Array.isArray(c)&&c.length===2&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=90&&Math.abs(c[1])<=180);
+function parseLegs(points,response,radius){
+ if(response?.code!=='Ok'||response.waypoints?.length!==points.length||response.routes?.[0]?.legs?.length!==points.length-1)return null;
+ const wp=response.waypoints,legs=response.routes[0].legs;
+ return legs.map((leg,i)=>{
+  if([wp[i],wp[i+1]].some(w=>!Number.isFinite(w.distance)||w.distance>radius))return null;
+  if(detourScore(points.slice(i,i+2),[leg])!==0)return null;
+  let road=[];for(const step of leg.steps||[]){const c=step.geometry?.coordinates;if(!Array.isArray(c))return null;for(const q of c){const pt=[q[1],q[0]];if(!road.length||km(road.at(-1),pt)>.000001)road.push(pt)}}
+  if(!validGeometry(road)||km(road[0],points[i])*1000>radius+5||km(road.at(-1),points[i+1])*1000>radius+5)return null;
+  return {road,approx:false,distance:leg.distance};
+ });
+}
+async function recoverRoad(points,request,{check=()=>{},budget=5}={}){
+ const result=points.slice(1).map((b,i)=>({road:[points[i],b],approx:true}));let blocked=false;
+ async function attempt(lo,hi,straight,radius){
+  check();if(budget<=0||blocked)return false;budget--;
+  try{const parsed=await request(points.slice(lo,hi+1),straight,radius);check();if(!parsed)return false;parsed.forEach((v,i)=>{if(v&&(result[lo+i].approx||v.distance<result[lo+i].distance))result[lo+i]=v});return true;}
+  catch(e){check();if(e?.network)blocked=true;return false;}
+ }
+ if(points.length<2)return [];
+ const end=points.length-1;
+ await attempt(0,end,true,60);
+ if(result.some(x=>x.approx))await attempt(0,end,false,100);
+ // Isolate only missing groups, with a bounded request budget. If a batch fails,
+ // bisect instead of throwing away otherwise routable legs.
+ async function repair(lo,hi){check();if(blocked||budget<=0||lo>=hi||result.slice(lo,hi).every(x=>!x.approx))return;
+  if(lo===0&&hi===end&&hi-lo>1){let mid=Math.floor((lo+hi)/2);await repair(lo,mid);await repair(mid,hi);return;}
+  await attempt(lo,hi,false,100);
+  if(hi-lo>1&&result.slice(lo,hi).some(x=>x.approx)){let mid=Math.floor((lo+hi)/2);await repair(lo,mid);await repair(mid,hi);}
+ }
+ let i=0;while(i<end&&!blocked&&budget>0){if(!result[i].approx){i++;continue;}let j=i+1;while(j<end&&result[j].approx)j++;await repair(i,j);i=j;}
+ // Join only truly contiguous geometry; never bridge inconsistent snapped endpoints with a solid line.
+ let out=[];for(const leg of result){let last=out.at(-1);if(last&&last.approx===leg.approx&&km(last.road.at(-1),leg.road[0])<.001)last.road.push(...leg.road.slice(1));else out.push({road:leg.road.slice(),approx:leg.approx});}return out;
+}
+const api={makeDirections,offsetAndArrows,routingAnchors,detourScore,parseLegs,recoverRoad,validGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
 })(typeof window!=='undefined'?window:globalThis);
