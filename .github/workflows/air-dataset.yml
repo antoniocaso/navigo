@@ -1,0 +1,35 @@
+name: Aggiorna dataset AIR
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: navigo-maintenance
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+      - name: Acquisizione e validazione
+        run: python3 maintenance.py dataset
+      - name: Pubblica solo se cambia
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- public/data.js; then
+            echo 'Nessuna modifica: nessun deploy.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/data.js
+          git commit -m 'nAVigo: aggiornamento automatico dataset AIR'
+          git pull --rebase origin main
+          git push origin HEAD:main
