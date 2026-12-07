@@ -63,9 +63,9 @@ function parseLegs(points,response,radius){
 }
 async function recoverRoad(points,request,{check=()=>{},budget=5}={}){
  const result=points.slice(1).map((b,i)=>({road:[points[i],b],approx:true}));let blocked=false;
- async function attempt(lo,hi,straight,radius){
+ async function attempt(lo,hi,straight,radius,alternate=null){
   check();if(budget<=0||blocked)return false;budget--;
-  try{const parsed=await request(points.slice(lo,hi+1),straight,radius);check();if(!parsed)return false;parsed.forEach((v,i)=>{if(v&&(result[lo+i].approx||v.distance<result[lo+i].distance))result[lo+i]=v});return true;}
+  try{const parsed=await request(alternate||points.slice(lo,hi+1),straight,radius);check();if(!parsed)return false;parsed.forEach((v,i)=>{if(v&&(!alternate||(km(v.road[0],points[lo+i])*1000<=35&&km(v.road.at(-1),points[lo+i+1])*1000<=35&&detourScore(points.slice(lo+i,lo+i+2),[v])===0))&&(result[lo+i].approx||v.distance<result[lo+i].distance))result[lo+i]=v});return true;}
   catch(e){check();if(e?.network)blocked=true;return false;}
  }
  if(points.length<2)return [];
@@ -77,11 +77,35 @@ async function recoverRoad(points,request,{check=()=>{},budget=5}={}){
  async function repair(lo,hi){check();if(blocked||budget<=0||lo>=hi||result.slice(lo,hi).every(x=>!x.approx))return;
   if(lo===0&&hi===end&&hi-lo>1){let mid=Math.floor((lo+hi)/2);await repair(lo,mid);await repair(mid,hi);return;}
   await attempt(lo,hi,false,100);
+  if(hi-lo===1&&result[lo].approx&&budget>0&&!blocked){
+   const a=points[lo],b=points[hi],d=km(a,b)*1000;
+   if(d>=35){const f=Math.min(12/d,.18),mix=(a,b)=>a.map((x,k)=>x+(b[k]-x)*f);
+    // Adjacent successful legs supply a road-side anchor; otherwise nudge inward a few metres.
+    let x=lo>0&&!result[lo-1].approx?result[lo-1].road.at(-1):mix(a,b);
+    let y=hi<end&&!result[hi].approx?result[hi].road[0]:mix(b,a);
+    if(km(x,a)*1000>20||km(x,a)*1000<1)x=mix(a,b);
+    if(km(y,b)*1000>20||km(y,b)*1000<1)y=mix(b,a);
+    if(km(x,y)*1000>=10)await attempt(lo,hi,false,30,[x,y]);
+   }
+  }
   if(hi-lo>1&&result.slice(lo,hi).some(x=>x.approx)){let mid=Math.floor((lo+hi)/2);await repair(lo,mid);await repair(mid,hi);}
  }
  let i=0;while(i<end&&!blocked&&budget>0){if(!result[i].approx){i++;continue;}let j=i+1;while(j<end&&result[j].approx)j++;await repair(i,j);i=j;}
  // Join only truly contiguous geometry; never bridge inconsistent snapped endpoints with a solid line.
  let out=[];for(const leg of result){let last=out.at(-1);if(last&&last.approx===leg.approx&&km(last.road.at(-1),leg.road[0])<.001)last.road.push(...leg.road.slice(1));else out.push({road:leg.road.slice(),approx:leg.approx});}return out;
 }
-const api={makeDirections,offsetAndArrows,routingAnchors,detourScore,parseLegs,recoverRoad,validGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
+// Project onto a previously routed polyline. Reversal is a geographic inference, not proof of legal bus travel.
+function nearbyRoad(a,b,candidates){
+ const direct=km(a,b)*1000;if(direct<12||direct>2000)return null;
+ const scale=Math.cos((a[0]+b[0])*Math.PI/360),xy=p=>[(p[1]-a[1])*111195*scale,(p[0]-a[0])*111195];
+ const project=(p,u,v)=>{let [x,y]=xy(p),[x0,y0]=xy(u),[x1,y1]=xy(v),dx=x1-x0,dy=y1-y0,n=dx*dx+dy*dy;if(n<.0001)return null;let t=Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/n));return {t,point:[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t],gap:Math.hypot(x-x0-dx*t,y-y0-dy*t)};};
+ let best=null;const limit=Math.min(35,Math.max(14,direct*.24));
+ for(const c of candidates){if(c.approx||c.inferred||!validGeometry(c.road))continue;const r=c.road;let A=[],B=[],dist=[0];for(let i=0;i<r.length-1;i++){dist.push(dist[i]+km(r[i],r[i+1])*1000);for(const [p,out] of [[a,A],[b,B]]){let q=project(p,r[i],r[i+1]);if(q&&q.gap<=limit)out.push({...q,i,pos:dist[i]+q.t*(dist[i+1]-dist[i])});}}
+  A.sort((a,b)=>a.gap-b.gap);B.sort((a,b)=>a.gap-b.gap);
+  for(const x of A.slice(0,12))for(const y of B.slice(0,12)){let len=Math.abs(y.pos-x.pos);if(len<direct*.65||len>direct*1.65+35||x.gap+y.gap>Math.min(55,direct*.48))continue;let rev=x.pos>y.pos,lo=rev?y:x,hi=rev?x:y;let road=[lo.point,...r.slice(lo.i+1,hi.i+1),hi.point];if(rev)road.reverse();if(!validGeometry(road))continue;let score=x.gap+y.gap+Math.abs(len-direct)*.35;if(!best||score<best.score)best={road,score};}
+ }
+ return best?{road:best.road,approx:false,inferred:true}:null;
+}
+function fillRoadGaps(segments){const good=segments.filter(s=>!s.approx&&!s.inferred);return segments.flatMap(s=>!s.approx?[s]:s.road.slice(1).map((b,i)=>{const a=s.road[i],hit=nearbyRoad(a,b,good);return hit?{...s,...hit}:{...s,road:[a,b]};}));}
+const api={nearbyRoad,fillRoadGaps,makeDirections,offsetAndArrows,routingAnchors,detourScore,parseLegs,recoverRoad,validGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NAVDirections=api;
 })(typeof window!=='undefined'?window:globalThis);
