@@ -1,0 +1,37 @@
+name: Aggiorna news AIR
+on:
+  schedule:
+    - cron: '43 4,16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: navigo-maintenance
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+      - name: Dipendenze parser avvisi
+        run: python3 -m pip install --disable-pip-version-check beautifulsoup4==4.13.4
+      - name: Acquisizione e validazione
+        run: python3 maintenance.py news
+      - name: Pubblica solo se cambia
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- public/news.json; then
+            echo 'Nessuna modifica: nessun deploy.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/news.json
+          git commit -m 'nAVigo: aggiornamento automatico news AIR'
+          git pull --rebase origin main
+          git push origin HEAD:main
