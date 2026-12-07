@@ -1,5 +1,6 @@
 // Crosswalk verified against official AIR notices/timetables. Unknown names retained, never invent a code.
 const NAV_CODES={
+ 'Avellino - Caserta':'01-AV',
  'Bellizzi - P.zza Libertà - P.zza Kenn.- Rione Parco - P.zza Kenn. Bellizzi':'U10/13AV',
  'Atripalda (Piazza Umberto I) - Avellino (Piazza Kennedy) - Atripalda (Piazza Umberto I)':'01/02-UA',
  'Av Autostaz. Osp. Maffucci - Capocastello - Av Autostaz.':'03-UA',

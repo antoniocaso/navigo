@@ -9,6 +9,12 @@ function makeDirections(D){
  const loops=coords.map(a=>a.length>=5&&length(a)>0.8&&km(a[0],a.at(-1))<Math.min(.45,length(a)*.09));
  const split=coords.map((a,i)=>{
   if(!loops[i])return null;
+  // 03-UA circular: PDF lists the Capocastello terminus after Via Saverio Crisci.
+  // This is a visual division, not a separate service journey.
+  if(/^Av Autostaz\. Osp\. Maffucci - Capocastello/i.test(D.lines[D.patterns[i][0]])){
+   const n=D.patterns[i][1].map(q=>D.stops[q[0]][0].toLowerCase());
+   if(!n.some(x=>/starze/.test(x))){let j=n.findIndex((x,k)=>k>1&&k<n.length-2&&/capolinea|capocastello/.test(x)&&/saverio crisci/.test(n[k-1]));if(j>0)return {j,method:'Capocastello · quadro AIR'};}
+  }
   // Prefer a real intermediate terminal corroborated by a partial variant.
   const start=a[0],total=length(a);let best=null;
   for(const p of byLine[D.patterns[i][0]]){if(p===i||loops[p])continue;let b=coords[p];if(b.length<3||km(start,b[0])>.35)continue;
@@ -29,6 +35,8 @@ function makeDirections(D){
  for(let i=0;i<pieces.length;i++){if(loops[i])continue;let a=coords[i],ref=refs[D.patterns[i][0]];if(!ref||a.length<2)continue;
   let forward=ends(a,ref,false),back=ends(a,ref,true);if(back+0.12<forward)pieces[i][0].color='blue';
  }
+ // 5/9 UA: published directions use Alvanite and Autostazione, rather than a geometric reference.
+ for(let i=0;i<pieces.length;i++){if(!/Alvanite - Autost\./i.test(D.lines[D.patterns[i][0]])||loops[i])continue;let n=D.patterns[i][1].map(q=>D.stops[q[0]][0].toLowerCase());if(/alvanite/.test(n[0])&&/autostazione/.test(n.at(-1)))pieces[i][0].color='red';else if(/autostazione/.test(n[0])&&/alvanite/.test(n.at(-1)))pieces[i][0].color='blue';}
  function view(pid,full,activeCount=()=>0){let selected=pieces[pid].map(p=>({...p,selected:true}));if(!full||selected.length>1||loops[pid])return {pieces:selected,loop:loops[pid],split:split[pid],paired:false};
   let a=selected[0],c=a.coords;if(c.length<2)return {pieces:selected,paired:false};let best=null;
   for(let i of byLine[D.patterns[pid][0]]){if(i===pid)continue;for(let p of pieces[i]){if(loops[i]&&!split[i]||p.coords.length<2)continue;let b=p.coords,first=km(c[0],b.at(-1)),last=km(c.at(-1),b[0]);let max=Math.min(1,Math.max(.25,km(c[0],c.at(-1))*.15));if(first>max||last>max||ends(c,b,true)+.1>=ends(c,b,false))continue;let score=first+last+Math.abs(length(c)-length(b))*.035+(activeCount(i)?0:.2);if(!best||score<best.score)best={p,score};}}

@@ -1,4 +1,4 @@
-const CORE='navigo-core-v14',EXTERNAL='navigo-deps-v14';
+const CORE='navigo-core-v15',EXTERNAL='navigo-deps-v14';
 const files=["./", "index.html", "app.js", "data.js", "directions.js", "selection.js", "catalog.js", "news.js", "news.json", "planner.js", "modes.js", "site.webmanifest", "favicon.ico", "favicon-v3.ico", "icons/apple-touch.png", "icons/brand-16.png", "icons/brand-192.png", "icons/brand-32.png", "icons/brand-512.png", "icons/brand-64.png", "icons/maskable-192.png", "icons/maskable-512.png"];
 const deps=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js','https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{await (await caches.open(CORE)).addAll(files);const c=await caches.open(EXTERNAL);await Promise.allSettled(deps.map(x=>c.add(x)));await self.skipWaiting()})()));
