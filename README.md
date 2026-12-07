@@ -1,4 +1,4 @@
-# nAVigo 1.2
+# nAVigo 1.3
 
 Applicazione web indipendente per consultare le linee AIR che servono Avellino.
 
@@ -31,14 +31,13 @@ Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news
 
 Orari programmati, non in tempo reale; percorsi stradali ricostruiti con OSRM, non certificati da AIR; camminate stimate. La cartografia resta attribuita a OpenFreeMap/OpenMapTiles/OpenStreetMap. I servizi esterni sono soggetti alle rispettive condizioni e disponibilità. Il service worker conserva codice, dati e dipendenze disponibili, non tutta la cartografia. Le ricerche geografiche possono trasmettere coordinate o indirizzi a servizi esterni. Prima della redistribuzione pubblica dei dati confermare le condizioni di riutilizzo AIR/NAP: non è stata individuata una licenza specifica dell'archivio.
 
-## Interfaccia e percorsi (1.2)
+## Interfaccia e percorsi (1.3)
 
 Nella scheda Linee la selezione iniziale mostra l'itinerario ordinario più frequente nei dati NeTEx. Il pulsante rosso apre la tabella degli orari; il selettore accanto cambia itinerario. Il menu include un collegamento al quadro orario AIR. Le varianti aggiuntive sono filtrate con una concordanza manuale parziale fra sigla, fermate/caratteristiche e orari di partenza dei PDF AIR del 16/11/2026 (`public/selection.js`). Sono stati consultati i PDF 01/02-UA, 03-UA, 04-UA, U10/13AV, 14-AV e 16-AV. Non è un confronto esaustivo di tutte le colonne o di tutte le linee: altre varianti non sono proposte nel menu finché non riconciliate. Le corse originali rimangono nel database, utilizzabili dalla scheda Fermate e dal pianificatore. L'aggiornamento automatico NeTEx non aggiorna automaticamente queste regole PDF; vanno riesaminate quando AIR pubblica nuovi quadri. Eventuali avvisi successivi ai PDF possono modificare i servizi.
 
 Comandi sul lato destro della mappa:
-- Frecce circolari: ricarica la cartografia.
+- Frecce circolari: ricarica la cartografia e riprova a ricostruire i tratti mancanti; riusa i percorsi completi già in cache.
 - Mirino: mostra la posizione GPS (se autorizzata).
 - Quattro angoli: inquadra l'intera tratta o tutti i risultati della scheda attiva.
-- Freccia di ripetizione (solo in caso di errore): ricalcola il percorso.
 
-La ricostruzione stradale evita ancoraggi consecutivi distanti meno di 12 m, prova il profilo OSRM con continuità del senso di marcia e, se necessario, senza tale vincolo. Respinge i segmenti anomali secondo una soglia geometrica prudenziale (non certificazione di errore); un percorso respinto non viene disegnato né memorizzato. Il tracciato potrebbe quindi essere parziale rispetto alle direzioni richieste. Non si modificano fermate o orari. I quadri AIR non forniscono in generale geometrie stradali: il percorso resta una ricostruzione. La cache dei percorsi è stata versionata per scartare i vecchi risultati. Tutorial e Info documentano i comandi e i limiti.
+Il routing OSRM viene verificato per ciascun segmento fra fermate consecutive, non per l'intera direzione. In caso di deviazioni anomale o ancoraggi non disponibili, il motore tenta un calcolo alternativo con un numero limitato di richieste. I segmenti validi rimangono visibili; quelli non ricostruibili sono rappresentati con un tratteggio sottile del colore della direzione e una nota esplicativa solo quando necessario. Il tratteggio non rappresenta una strada reale. Solo percorsi completi senza tratte schematiche entrano nella cache dei percorsi. Nessuna modifica alle fermate, ai calendari, agli orari o alle regole PDF. Il profilo OSRM è automobilistico: il percorso resta una ricostruzione, non un tracciato certificato AIR.
