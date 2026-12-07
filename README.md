@@ -1,4 +1,4 @@
-# nAVigo 1.0
+# nAVigo 1.2
 
 Applicazione web indipendente per consultare le linee AIR che servono Avellino.
 
@@ -21,7 +21,7 @@ Fonte: https://www.cciss.it/nap/mmtis/public/catalog/Asset/159896 (ultima risors
 
 ### News
 
-Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news` tenta il feed RSS della categoria e, se non disponibile, analizza le prime tre pagine dell'archivio. Per alcuni estratti insufficienti consulta anche il dettaglio ufficiale. Importa avvisi di mobilità pertinenti tramite sigle verificate in `catalog.js`, avvisi cittadini e avvisi generali di servizio. Il filtro del manutentore usa le linee candidate nell'area di 4 km, coerentemente con il fallback dell'app: è prudenziale, non una certificazione dell'esatta pertinenza. Un avviso senza attribuzione sicura viene escluso e segnalato nel log. Il filtro non può garantire completezza, soprattutto per avvisi privi di sigla o con denominazioni cambiate. Gli avvisi riportano il titolo, eventuali date esplicitamente riconosciute e il link AIR; non riscrivono automaticamente gli orari. Gli URL e gli identificativi stabili evitano duplicati e preservano le news già lette. Gli avvisi precedenti non vengono cancellati. Non vengono creati nuovi avvisi se le fonti non sono interpretabili.
+Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news` tenta il feed RSS della categoria e, se non disponibile, analizza le prime tre pagine dell'archivio. Per alcuni estratti insufficienti consulta anche il dettaglio ufficiale. Importa avvisi di mobilità pertinenti tramite sigle verificate in `catalog.js`, avvisi cittadini e avvisi generali di servizio. Il filtro del manutentore usa le linee candidate nell'area di 4 km, coerentemente con il fallback dell'app: è prudenziale, non una certificazione dell'esatta pertinenza. Un avviso senza attribuzione sicura viene escluso e segnalato nel log. Il filtro non può garantire completezza, soprattutto per avvisi privi di sigla o con denominazioni cambiate. Gli avvisi riportano il titolo, eventuali date esplicitamente riconosciute e il link AIR; non riscrivono automaticamente gli orari. Gli URL e gli identificativi stabili evitano duplicati e preservano le news già lette. Gli avvisi scaduti vengono eliminati dal file e nascosti nel client secondo la data di fine validità o decorrenza. Non vengono creati nuovi avvisi se le fonti non sono interpretabili.
 
 ### Collaudo e interventi manuali
 
@@ -30,3 +30,15 @@ Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news
 ## Limiti e fonti
 
 Orari programmati, non in tempo reale; percorsi stradali ricostruiti con OSRM, non certificati da AIR; camminate stimate. La cartografia resta attribuita a OpenFreeMap/OpenMapTiles/OpenStreetMap. I servizi esterni sono soggetti alle rispettive condizioni e disponibilità. Il service worker conserva codice, dati e dipendenze disponibili, non tutta la cartografia. Le ricerche geografiche possono trasmettere coordinate o indirizzi a servizi esterni. Prima della redistribuzione pubblica dei dati confermare le condizioni di riutilizzo AIR/NAP: non è stata individuata una licenza specifica dell'archivio.
+
+## Interfaccia e percorsi (1.2)
+
+Nella scheda Linee la selezione iniziale mostra l'itinerario ordinario più frequente nei dati NeTEx. Il pulsante rosso apre la tabella degli orari; il selettore accanto cambia itinerario. Il menu include un collegamento al quadro orario AIR. Le varianti aggiuntive sono filtrate con una concordanza manuale parziale fra sigla, fermate/caratteristiche e orari di partenza dei PDF AIR del 16/11/2026 (`public/selection.js`). Sono stati consultati i PDF 01/02-UA, 03-UA, 04-UA, U10/13AV, 14-AV e 16-AV. Non è un confronto esaustivo di tutte le colonne o di tutte le linee: altre varianti non sono proposte nel menu finché non riconciliate. Le corse originali rimangono nel database, utilizzabili dalla scheda Fermate e dal pianificatore. L'aggiornamento automatico NeTEx non aggiorna automaticamente queste regole PDF; vanno riesaminate quando AIR pubblica nuovi quadri. Eventuali avvisi successivi ai PDF possono modificare i servizi.
+
+Comandi sul lato destro della mappa:
+- Frecce circolari: ricarica la cartografia.
+- Mirino: mostra la posizione GPS (se autorizzata).
+- Quattro angoli: inquadra l'intera tratta o tutti i risultati della scheda attiva.
+- Freccia di ripetizione (solo in caso di errore): ricalcola il percorso.
+
+La ricostruzione stradale evita ancoraggi consecutivi distanti meno di 12 m, prova il profilo OSRM con continuità del senso di marcia e, se necessario, senza tale vincolo. Respinge i segmenti anomali secondo una soglia geometrica prudenziale (non certificazione di errore); un percorso respinto non viene disegnato né memorizzato. Il tracciato potrebbe quindi essere parziale rispetto alle direzioni richieste. Non si modificano fermate o orari. I quadri AIR non forniscono in generale geometrie stradali: il percorso resta una ricostruzione. La cache dei percorsi è stata versionata per scartare i vecchi risultati. Tutorial e Info documentano i comandi e i limiti.
