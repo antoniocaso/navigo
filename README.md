@@ -1,4 +1,4 @@
-# nAVigo 1.3
+# nAVigo 1.4
 
 Applicazione web indipendente per consultare le linee AIR che servono Avellino.
 
@@ -31,7 +31,7 @@ Fonte: https://aircampania.it/category/avvisi-al-pubblico/. `maintenance.py news
 
 Orari programmati, non in tempo reale; percorsi stradali ricostruiti con OSRM, non certificati da AIR; camminate stimate. La cartografia resta attribuita a OpenFreeMap/OpenMapTiles/OpenStreetMap. I servizi esterni sono soggetti alle rispettive condizioni e disponibilità. Il service worker conserva codice, dati e dipendenze disponibili, non tutta la cartografia. Le ricerche geografiche possono trasmettere coordinate o indirizzi a servizi esterni. Prima della redistribuzione pubblica dei dati confermare le condizioni di riutilizzo AIR/NAP: non è stata individuata una licenza specifica dell'archivio.
 
-## Interfaccia e percorsi (1.3)
+## Interfaccia e percorsi (1.4)
 
 Nella scheda Linee la selezione iniziale mostra l'itinerario ordinario più frequente nei dati NeTEx. Il pulsante rosso apre la tabella degli orari; il selettore accanto cambia itinerario. Il menu include un collegamento al quadro orario AIR. Le varianti aggiuntive sono filtrate con una concordanza manuale parziale fra sigla, fermate/caratteristiche e orari di partenza dei PDF AIR del 16/11/2026 (`public/selection.js`). Sono stati consultati i PDF 01/02-UA, 03-UA, 04-UA, U10/13AV, 14-AV e 16-AV. Non è un confronto esaustivo di tutte le colonne o di tutte le linee: altre varianti non sono proposte nel menu finché non riconciliate. Le corse originali rimangono nel database, utilizzabili dalla scheda Fermate e dal pianificatore. L'aggiornamento automatico NeTEx non aggiorna automaticamente queste regole PDF; vanno riesaminate quando AIR pubblica nuovi quadri. Eventuali avvisi successivi ai PDF possono modificare i servizi.
 
@@ -41,3 +41,7 @@ Comandi sul lato destro della mappa:
 - Quattro angoli: inquadra l'intera tratta o tutti i risultati della scheda attiva.
 
 Il routing OSRM viene verificato per ciascun segmento fra fermate consecutive, non per l'intera direzione. In caso di deviazioni anomale o ancoraggi non disponibili, il motore tenta un calcolo alternativo con un numero limitato di richieste. I segmenti validi rimangono visibili; quelli non ricostruibili sono rappresentati con un tratteggio sottile del colore della direzione e una nota esplicativa solo quando necessario. Il tratteggio non rappresenta una strada reale. Solo percorsi completi senza tratte schematiche entrano nella cache dei percorsi. Nessuna modifica alle fermate, ai calendari, agli orari o alle regole PDF. Il profilo OSRM è automobilistico: il percorso resta una ricostruzione, non un tracciato certificato AIR.
+
+### Recupero geometrie (1.4)
+
+In caso di errore di ancoraggio, il recupero prova ancoraggi vicini ai segmenti stradali già ottenuti o spostati di pochi metri verso il segmento. Se non riesce, cerca una sottogeometria plausibile nei tracciati validi della stessa vista, anche del verso opposto, controllando vicinanza degli estremi e lunghezza. La mostra continua ma più sottile, senza frecce: il verso effettivamente percorribile dal bus non è verificato. Non salva tali inferenze come percorsi validati. Se non trova una geometria plausibile, conserva il tratteggio schematico. I limiti di richiesta e le fermate originali restano invariati.
