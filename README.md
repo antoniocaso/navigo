@@ -1,4 +1,4 @@
-# nAVigo 1.4
+# nAVigo 1.5
 
 Applicazione web indipendente per consultare le linee AIR che servono Avellino.
 
@@ -45,3 +45,11 @@ Il routing OSRM viene verificato per ciascun segmento fra fermate consecutive, n
 ### Recupero geometrie (1.4)
 
 In caso di errore di ancoraggio, il recupero prova ancoraggi vicini ai segmenti stradali già ottenuti o spostati di pochi metri verso il segmento. Se non riesce, cerca una sottogeometria plausibile nei tracciati validi della stessa vista, anche del verso opposto, controllando vicinanza degli estremi e lunghezza. La mostra continua ma più sottile, senza frecce: il verso effettivamente percorribile dal bus non è verificato. Non salva tali inferenze come percorsi validati. Se non trova una geometria plausibile, conserva il tratteggio schematico. I limiti di richiesta e le fermate originali restano invariati.
+
+## Revisione 1.5 — concordanza parziale
+
+FONTI_AIR.csv elenca le 39 linee candidate nell'archivio originale, con i riferimenti PDF reperiti e lo stato della revisione. Non tutti i documenti sono stati accessibili in questa sessione. AUDIT_PERCORSI.csv confronta la selezione tecnica v1.4/v1.5 sul vecchio archivio per il 7 dicembre 2026; non certifica le corse o i tracciati. Nel menu della linea vengono mostrati i collegamenti ai documenti associati, indicando quelli da verificare.
+
+La selezione ordinaria evita di accoppiare itinerari con capolinea incompatibili, e privilegia quelli che servono l'area di Avellino (filtro geografico provvisorio 4 km). Per 5/9-UA applica il verso indicato nel quadro AIR; per 03-UA la circolare può essere suddivisa graficamente a Capocastello. Per 03-AV riconosce le corse mattutine pubblicate via S. Oronzo e Carpise e via Cesinali, solo quando partenza e fermate corrispondono. Le altre regole PDF precedenti sono conservate, non ampliate per analogia. Il controllo delle varianti rimane parziale, e gli orari dei PDF non sovrascrivono gli orari NeTEx. La riconciliazione non è stata effettuata sul dataset online più recente. Nessun aggiornamento al motore OSRM; eventuali tratti schematici possono persistere. I file aggiornati non includono data.js, news.json o workflow.
+
+Test: `node test_concordanza.js public/data.js 2026-12-07` (usare una data valida per l'archivio in uso); controlla l'associazione dei capolinea per le linee censite, non la conformità completa ai PDF. Collaudato con il dataset originale, oltre ai test del pianificatore e del recupero geometrie.
