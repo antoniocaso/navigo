@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "air-4ec9f48e5ed536cea864",
+    "date": "2026-12-18",
+    "title": "Implementazione linea 03-AV",
+    "summary": "Consulta l’avviso ufficiale AIR per dettagli, orari e periodo di applicazione. Gli avvisi non modificano direttamente gli orari in app.",
+    "scope": "03-AV",
+    "url": "https://aircampania.it/implementazione-linea-03-av/"
+  }
+]
